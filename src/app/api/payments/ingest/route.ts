@@ -83,7 +83,8 @@ function runPythonIngest(payload: unknown): Promise<string> {
       "loglens_pipeline",
       "cli_ingest.py"
     );
-    const child = spawn("python", [scriptPath], {
+    const pythonBin = process.platform === "win32" ? "python" : "python3";
+    const child = spawn(pythonBin, [scriptPath], {
       cwd: process.cwd(),
       stdio: ["pipe", "pipe", "pipe"],
     });

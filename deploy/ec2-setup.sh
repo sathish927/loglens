@@ -21,6 +21,6 @@ npm run build
 
 # Start Next.js with PM2
 pm2 delete loglens || true
-pm2 start npm --name "loglens" -- start -- -p 3000 -H 127.0.0.1
+pm2 start npm --name "loglens" -- start -- -p 3000
 pm2 save
 sudo env PATH=$PATH:/usr/bin pm2 startup systemd -u "$USER" --hp "$HOME"
