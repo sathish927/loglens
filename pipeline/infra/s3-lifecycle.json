@@ -1,0 +1,18 @@
+{
+  "Rules": [
+    {
+      "ID": "ExpireRawLogsAfter14Days",
+      "Filter": { "Prefix": "raw/" },
+      "Status": "Enabled",
+      "Expiration": { "Days": 14 },
+      "NoncurrentVersionExpiration": { "NoncurrentDays": 1 }
+    },
+    {
+      "ID": "ExpireRejectedLogsAfter7Days",
+      "Filter": { "Prefix": "rejected/" },
+      "Status": "Enabled",
+      "Expiration": { "Days": 7 },
+      "NoncurrentVersionExpiration": { "NoncurrentDays": 1 }
+    }
+  ]
+}

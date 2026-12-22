@@ -1,0 +1,32 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "S3RawAndRejectedWrite",
+      "Effect": "Allow",
+      "Action": ["s3:PutObject", "s3:GetObject", "s3:ListBucket"],
+      "Resource": [
+        "arn:aws:s3:::loglens-logs-prod",
+        "arn:aws:s3:::loglens-logs-prod/raw/*",
+        "arn:aws:s3:::loglens-logs-prod/rejected/*"
+      ]
+    },
+    {
+      "Sid": "DynamoDBStateAndHeartbeat",
+      "Effect": "Allow",
+      "Action": [
+        "dynamodb:PutItem",
+        "dynamodb:GetItem",
+        "dynamodb:UpdateItem",
+        "dynamodb:Query"
+      ],
+      "Resource": "arn:aws:dynamodb:us-east-1:123456789012:table/loglens-events"
+    },
+    {
+      "Sid": "SNSDigestPublish",
+      "Effect": "Allow",
+      "Action": ["sns:Publish"],
+      "Resource": "arn:aws:sns:us-east-1:123456789012:loglens-alerts"
+    }
+  ]
+}
