@@ -1,6 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# Always run from repository root
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cd "$SCRIPT_DIR/.."
+
 # LogLens Ubuntu 24.04 EC2 Setup Script
 sudo apt-get update -y
 sudo apt-get install -y curl git nginx python3 python3-pip certbot python3-certbot-nginx
