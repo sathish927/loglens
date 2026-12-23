@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
-import { spawn } from "node:child_process";
-import path from "node:path";
 import { getCurrentMerchant } from "@/lib/auth";
+import { ingestRecordsToS3 } from "@/lib/s3-ledger";
 
 interface IngestRequestBody {
   outcome?: "success" | "delayed" | "network_drop" | "card_declined";
@@ -75,43 +74,6 @@ function buildSimulatedRecords(
   ];
 }
 
-function runPythonIngest(payload: unknown): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const scriptPath = path.join(
-      process.cwd(),
-      "pipeline",
-      "loglens_pipeline",
-      "cli_ingest.py"
-    );
-    const pythonBin = process.platform === "win32" ? "python" : "python3";
-    const child = spawn(pythonBin, [scriptPath], {
-      cwd: process.cwd(),
-      stdio: ["pipe", "pipe", "pipe"],
-    });
-
-    let stdout = "";
-    let stderr = "";
-
-    child.stdout.on("data", (chunk) => {
-      stdout += chunk.toString();
-    });
-    child.stderr.on("data", (chunk) => {
-      stderr += chunk.toString();
-    });
-    child.on("error", (err) => reject(err));
-    child.on("close", (code) => {
-      if (code === 0) {
-        resolve(stdout);
-      } else {
-        reject(new Error(stderr || `Python exited with code ${code}`));
-      }
-    });
-
-    child.stdin.write(JSON.stringify(payload));
-    child.stdin.end();
-  });
-}
-
 export async function POST(req: Request) {
   try {
     const session = await getCurrentMerchant();
@@ -125,14 +87,13 @@ export async function POST(req: Request) {
     const body = (await req.json()) as IngestRequestBody;
     const records = buildSimulatedRecords(body, session.merchantId);
 
-    const rawOutput = await runPythonIngest({
-      merchant_id: session.merchantId,
+    const result = await ingestRecordsToS3({
+      merchantId: session.merchantId,
       records,
-      previous_six_windows: [2, 3, 2, 3, 2, 3],
+      previousSixWindows: [2, 3, 2, 3, 2, 3],
     });
 
-    const parsed = JSON.parse(rawOutput);
-    return NextResponse.json(parsed, { status: 200 });
+    return NextResponse.json(result, { status: 200 });
   } catch (err) {
     const message =
       err instanceof Error ? err.message : "Pipeline ingest failed";

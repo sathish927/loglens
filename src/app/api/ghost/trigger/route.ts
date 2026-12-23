@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
-import { spawn } from "node:child_process";
-import path from "node:path";
 import { MERCHANTS } from "@/lib/auth";
+import { ingestRecordsToS3 } from "@/lib/s3-ledger";
 
 interface GhostTriggerBody {
   merchantId?: string;
@@ -70,43 +69,6 @@ function buildRecord(body: GhostTriggerBody, merchantId: string) {
   ];
 }
 
-function runPythonIngest(payload: unknown): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const scriptPath = path.join(
-      process.cwd(),
-      "pipeline",
-      "loglens_pipeline",
-      "cli_ingest.py"
-    );
-    const pythonBin = process.platform === "win32" ? "python" : "python3";
-    const child = spawn(pythonBin, [scriptPath], {
-      cwd: process.cwd(),
-      stdio: ["pipe", "pipe", "pipe"],
-    });
-
-    let stdout = "";
-    let stderr = "";
-
-    child.stdout.on("data", (chunk) => {
-      stdout += chunk.toString();
-    });
-    child.stderr.on("data", (chunk) => {
-      stderr += chunk.toString();
-    });
-    child.on("error", (err) => reject(err));
-    child.on("close", (code) => {
-      if (code === 0) {
-        resolve(stdout);
-      } else {
-        reject(new Error(stderr || `Python exited with code ${code}`));
-      }
-    });
-
-    child.stdin.write(JSON.stringify(payload));
-    child.stdin.end();
-  });
-}
-
 export async function POST(req: Request) {
   try {
     const body = (await req.json()) as GhostTriggerBody;
@@ -123,19 +85,18 @@ export async function POST(req: Request) {
     const merchantName = known?.businessName ?? rawMerchantId;
 
     const records = buildRecord(body, merchantId);
-    const rawOutput = await runPythonIngest({
-      merchant_id: merchantId,
+    const result = await ingestRecordsToS3({
+      merchantId,
       records,
-      previous_six_windows: [2, 3, 2, 3, 2, 3],
+      previousSixWindows: [2, 3, 2, 3, 2, 3],
     });
 
-    const parsed = JSON.parse(rawOutput);
     return NextResponse.json(
       {
         merchantName,
         merchantId,
         orderId: (records[0].meta as { order_id: string }).order_id,
-        ...parsed,
+        ...result,
       },
       { status: 200 }
     );
